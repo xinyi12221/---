@@ -1,0 +1,644 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>同欣宿舍出勤日報</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: 黃色工程標頭(專案名+分頁) → 今日出勤(日期列、統計、卡片名冊) / 月報表(月份列、統計、彙總表、出勤矩陣)。新增表單以抽屜卡片展開。 */
+:root{
+  --bg:#f2f4f7;
+  --card:#ffffff;
+  --ink:#16202b;
+  --ink-2:#5d6b79;
+  --line:#e1e6eb;
+  --soft:#f6f8fa;
+  --accent:#ffc61a;      /* 安全帽黃 */
+  --accent-ink:#2a2100;
+  --daily:#1d6fd1;  --daily-bg:#e4eefb;
+  --contract:#128a63; --contract-bg:#ddf3ea;
+  --migrant:#b4531b; --migrant-bg:#fdebdd;
+  --good:#128a63; --ok:#1d6fd1; --mid:#6b7783; --bad:#d23b2c; --bad-bg:#fde8e5;
+  --shadow:0 1px 2px rgba(22,32,43,.06),0 4px 14px rgba(22,32,43,.06);
+  --font:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --num:"Space Grotesk","Noto Sans TC",system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#10161c;--card:#1a232c;--ink:#e9eef2;--ink-2:#9aa8b5;--line:#2e3b47;--soft:#212c36;
+  --daily:#6db3ee;--daily-bg:#1c3347;--contract:#5fd0a5;--contract-bg:#163a2d;--migrant:#f0a36f;--migrant-bg:#46281a;
+  --good:#5fd0a5;--ok:#6db3ee;--mid:#9aa8b5;--bad:#ff8c7e;--bad-bg:#47201b;--shadow:0 1px 2px rgba(0,0,0,.4);color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#10161c;--card:#1a232c;--ink:#e9eef2;--ink-2:#9aa8b5;--line:#2e3b47;--soft:#212c36;
+  --daily:#6db3ee;--daily-bg:#1c3347;--contract:#5fd0a5;--contract-bg:#163a2d;--migrant:#f0a36f;--migrant-bg:#46281a;
+  --good:#5fd0a5;--ok:#6db3ee;--mid:#9aa8b5;--bad:#ff8c7e;--bad-bg:#47201b;--shadow:0 1px 2px rgba(0,0,0,.4);color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.5}
+.wrap{max-width:1100px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.num{font-family:var(--num);font-variant-numeric:tabular-nums}
+
+/* header */
+.top{background:var(--accent);color:var(--accent-ink);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px)}
+.top .wrap{padding-block:16px 0}
+.proj{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+.proj h1{margin:0;font-size:clamp(17px,3.5vw,23px);font-weight:900;line-height:1.35;text-wrap:balance;min-width:0}
+.sync{margin-left:auto;font-size:12px;font-weight:500;display:flex;align-items:center;gap:6px;background:rgba(42,33,0,.1);padding:3px 10px;border-radius:99px}
+.sync i{width:8px;height:8px;border-radius:50%;background:#8a7a40;display:inline-block}
+.sync[data-s="cloud"] i{background:#128a63}.sync[data-s="local"] i{background:#d23b2c}
+.tabs{display:flex;gap:6px;margin-top:14px}
+.tab{border:0;background:rgba(42,33,0,.12);color:var(--accent-ink);font-weight:700;padding:10px 22px;border-radius:12px 12px 0 0;cursor:pointer;font-size:15px}
+.tab[aria-selected="true"]{background:var(--bg);color:var(--ink)}
+
+/* buttons */
+.btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 16px;cursor:pointer;font-weight:500;min-height:42px}
+.btn:hover{background:var(--soft)}
+.btn.primary{background:var(--ink);border-color:var(--ink);color:var(--card);font-weight:700}
+.btn.primary:hover{opacity:.9}
+.btn.big{padding:11px 22px;min-height:46px;font-size:16px}
+.btn.yellow{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+.btn.yellow:hover{filter:brightness(.96)}
+.btn.sm{padding:5px 12px;min-height:34px;font-size:14px}
+.btn.danger{color:var(--bad)}
+.btn.icon{padding:0;width:42px;font-size:20px;line-height:1}
+.bar{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:18px}
+.bar .big-date{font-size:clamp(20px,4.4vw,28px);font-weight:900;margin-right:auto}
+.bar .big-date small{font-size:.55em;font-weight:500;color:var(--ink-2);margin-left:8px}
+.bar input[type=date],.bar input[type=month]{border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:42px;background:var(--card)}
+
+/* stats */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:14px}
+.stat{background:var(--card);border-radius:14px;padding:12px 16px;box-shadow:var(--shadow);min-width:0}
+.stat b{display:block;font-family:var(--num);font-size:30px;font-weight:700;line-height:1.15}
+.stat span{font-size:13px;color:var(--ink-2)}
+.stat.ot b{color:var(--bad)}
+
+/* form drawer */
+.drawer{background:var(--card);border-radius:16px;box-shadow:var(--shadow);margin-top:14px;overflow:hidden;border:2px solid var(--accent)}
+.drawer h2{margin:0;padding:12px 18px;background:var(--accent);color:var(--accent-ink);font-size:16px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.drawer h2 button{background:transparent;border:0;cursor:pointer;font-size:22px;line-height:1;color:inherit;padding:4px 8px}
+.drawer form{padding:16px 18px 18px}
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:14px 12px}
+.f{display:grid;gap:5px;align-content:start;min-width:0}
+.f>label,.f>.lbl{font-size:13px;font-weight:500;color:var(--ink-2)}
+.s2{grid-column:span 2}.s3{grid-column:span 3}.s6{grid-column:span 6}
+@media (max-width:700px){.s2{grid-column:span 3}.s3{grid-column:span 6}}
+@media (max-width:420px){.s2{grid-column:span 6}.s2.h{grid-column:span 3}}
+.in{width:100%;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 12px;min-height:44px}
+.in:focus{border-color:var(--ink)}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;min-height:44px}
+.seg label{flex:1 1 auto;position:relative;cursor:pointer;min-width:0}
+.seg input{position:absolute;opacity:0;inset:0;margin:0;cursor:pointer}
+.seg span{display:flex;align-items:center;justify-content:center;height:100%;min-height:42px;padding:0 10px;font-weight:500;border-right:1px solid var(--line);white-space:nowrap;text-align:center}
+.seg label:last-child span{border-right:0}
+.seg input:focus-visible+span{outline:3px solid var(--accent);outline-offset:-3px}
+.seg input:checked+span{background:var(--ink);color:var(--card);font-weight:700}
+.seg.cat input[value="daily"]:checked+span{background:var(--daily);color:#fff}
+.seg.cat input[value="contract"]:checked+span{background:var(--contract);color:#fff}
+.seg.rate input[value="優"]:checked+span{background:var(--good);color:#fff}
+.seg.rate input[value="良"]:checked+span{background:var(--ok);color:#fff}
+.seg.rate input[value="普通"]:checked+span{background:var(--mid);color:#fff}
+.seg.rate input[value="待改進"]:checked+span{background:var(--bad);color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--soft);border-radius:99px;padding:4px 12px;cursor:pointer;font-size:14px;min-height:32px}
+.chip:hover{border-color:var(--ink)}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.chip.mig{border-color:var(--migrant);color:var(--migrant);font-weight:700}
+.chip.mig[aria-pressed="true"]{background:var(--migrant);color:#fff}
+.calc{font-size:13px;color:var(--ink-2);min-height:19px}
+.calc b{color:var(--ink)}
+.actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+
+/* cards */
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));gap:12px;margin-top:14px}
+.rc{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:14px 16px;display:grid;gap:10px;min-width:0;border:2px solid transparent}
+.rc.editing{border-color:var(--accent)}
+.rc .hd{display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
+.rc .nm{font-size:18px;font-weight:900;overflow-wrap:anywhere;min-width:0}
+.rc .tr{font-size:13px;color:var(--ink-2)}
+.pills{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 9px;border-radius:99px;white-space:nowrap}
+.pill.daily{background:var(--daily-bg);color:var(--daily)}
+.pill.contract{background:var(--contract-bg);color:var(--contract)}
+.pill.migrant{background:var(--migrant-bg);color:var(--migrant)}
+.pill.r-優{background:var(--contract-bg);color:var(--good)}
+.pill.r-良{background:var(--daily-bg);color:var(--ok)}
+.pill.r-普通{background:var(--soft);color:var(--mid);border:1px solid var(--line)}
+.pill.r-待改進{background:var(--bad-bg);color:var(--bad)}
+.times{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.times .range{font-family:var(--num);font-size:22px;font-weight:700}
+.times .hrs{font-size:13px;color:var(--ink-2)}
+.times .ot{margin-left:auto;font-size:13px;font-weight:700;color:var(--bad);background:var(--bad-bg);padding:2px 10px;border-radius:99px}
+.rc .rm{font-size:14px;color:var(--ink-2);overflow-wrap:anywhere;background:var(--soft);border-radius:10px;padding:7px 10px}
+.rc .ft{display:flex;gap:8px;align-items:center}
+.rc .ft .sp{margin-left:auto;display:flex;gap:6px}
+.empty{background:var(--card);border-radius:16px;box-shadow:var(--shadow);padding:36px 18px;text-align:center;color:var(--ink-2);margin-top:14px}
+.empty b{display:block;color:var(--ink);font-size:17px;margin-bottom:4px}
+.empty .btn{margin-top:14px}
+
+/* month */
+.panel{background:var(--card);border-radius:16px;box-shadow:var(--shadow);margin-top:14px;overflow:hidden}
+.panel h3{margin:0;padding:13px 18px;font-size:16px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.panel h3 small{font-weight:400;color:var(--ink-2);font-size:13px}
+.box{overflow-x:auto}
+table{border-collapse:collapse;width:100%}
+th{font-size:12px;text-align:left;color:var(--ink-2);font-weight:500;background:var(--soft);padding:9px 12px;white-space:nowrap}
+td{padding:9px 12px;border-top:1px solid var(--line);white-space:nowrap}
+td.r,th.r{text-align:right;font-family:var(--num);font-variant-numeric:tabular-nums}
+td.l{font-weight:700}
+td.otv{color:var(--bad);font-weight:700}
+.mx th,.mx td{text-align:center;padding:6px 4px;min-width:30px;font-size:13px}
+.mx th:first-child,.mx td:first-child{position:sticky;left:0;background:var(--card);text-align:left;padding-left:12px;min-width:92px;z-index:1;font-weight:700;border-right:1px solid var(--line)}
+.mx th:first-child{background:var(--soft)}
+.mx .we{background:var(--soft)}
+.mx td.p{color:var(--good);font-weight:700}
+.mx td.p small{display:block;color:var(--bad);font-size:10px;line-height:1}
+.mx td.tot{font-family:var(--num);font-weight:700;border-left:1px solid var(--line)}
+.dlbox{padding:14px 18px;display:grid;gap:8px;border-top:1px solid var(--line);background:var(--soft)}
+.dlbox textarea{width:100%;min-height:130px;border:1px solid var(--line);border-radius:10px;padding:10px;background:var(--card);font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+.cfgrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;padding:16px 18px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:12px;font-size:14px;z-index:20;max-width:calc(100vw - 32px);box-shadow:var(--shadow)}
+.foot{padding-block:22px 36px;font-size:12px;color:var(--ink-2)}
+[hidden]{display:none!important}
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <div class="proj">
+      <h1>同欣電子宿舍結構補強拉皮裝修工程</h1>
+      <div class="sync" id="sync" data-s="wait" aria-live="polite"><i></i><span id="syncTxt">連線中…</span></div>
+    </div>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" id="tabDay" aria-selected="true" type="button">今日出勤</button>
+      <button class="tab" role="tab" id="tabMonth" aria-selected="false" type="button">月報表</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+<!-- ============ 今日出勤 ============ -->
+<section id="viewDay">
+  <div class="bar">
+    <div class="big-date" id="dateBig"></div>
+    <button class="btn icon" id="prev" type="button" aria-label="前一日">‹</button>
+    <input type="date" id="datePick" aria-label="選擇日期">
+    <button class="btn icon" id="next" type="button" aria-label="後一日">›</button>
+    <button class="btn" id="today" type="button">今天</button>
+  </div>
+
+  <div class="stats">
+    <div class="stat"><b id="sTotal">0</b><span>出勤人數</span></div>
+    <div class="stat"><b id="sDaily">0</b><span>點工（日薪）</span></div>
+    <div class="stat"><b id="sContract">0</b><span>包工</span></div>
+    <div class="stat ot"><b id="sOt">0</b><span>加班合計（小時）</span></div>
+  </div>
+
+  <div class="bar" style="margin-top:14px">
+    <button class="btn yellow big" id="addBtn" type="button">＋ 新增出勤</button>
+    <button class="btn" id="copyPrev" type="button">帶入前一日名單</button>
+    <button class="btn" id="cfgBtn" type="button" aria-expanded="false">班表設定</button>
+  </div>
+
+  <div class="panel" id="cfg" hidden>
+    <h3>班表設定 <small>超過每日正常工時的部分，以 0.5 小時為單位自動計為加班</small></h3>
+    <div class="cfgrow">
+      <div class="f"><label for="cStart">標準上班</label><input class="in num" type="time" id="cStart"></div>
+      <div class="f"><label for="cEnd">標準下班</label><input class="in num" type="time" id="cEnd"></div>
+      <div class="f"><label for="cLunch">午休扣除（分鐘）</label><input class="in num" type="number" id="cLunch" min="0" max="180" step="5"></div>
+      <div class="f"><label for="cNormal">正常工時（小時）</label><input class="in num" type="number" id="cNormal" min="1" max="12" step="0.5"></div>
+    </div>
+    <div class="actions" style="padding:0 18px 16px;margin:0"><button class="btn primary" id="cfgSave" type="button">儲存班表</button></div>
+  </div>
+
+  <div class="drawer" id="drawer" hidden>
+    <h2><span id="formTitle">新增出勤</span><button type="button" id="closeForm" aria-label="關閉">✕</button></h2>
+    <form id="form" autocomplete="off">
+      <div class="grid">
+        <div class="f s3"><label for="fName">姓名／班組</label><input class="in" id="fName" list="nameList" required maxlength="30" placeholder="例：陳大明"></div>
+        <div class="f s3"><span class="lbl" id="catLbl">類別</span>
+          <div class="seg cat" role="radiogroup" aria-labelledby="catLbl">
+            <label><input type="radio" name="cat" value="daily" checked><span>點工（日薪）</span></label>
+            <label><input type="radio" name="cat" value="contract"><span>包工</span></label>
+          </div></div>
+        <div class="f s6"><label for="fTrade">工種</label>
+          <input class="in" id="fTrade" maxlength="20" placeholder="點選下方，或自行輸入">
+          <div class="chips" id="chips"></div></div>
+        <div class="f s2 h"><label for="fIn">上班時間</label><input class="in num" type="time" id="fIn" required></div>
+        <div class="f s2 h"><label for="fOut">下班時間</label><input class="in num" type="time" id="fOut" required></div>
+        <div class="f s2"><label for="fOt">加班時數（小時）</label><input class="in num" type="number" id="fOt" min="0" max="16" step="0.5" value="0"><div class="calc" id="calc"></div></div>
+        <div class="f s6"><span class="lbl" id="rateLbl">當日表現</span>
+          <div class="seg rate" role="radiogroup" aria-labelledby="rateLbl">
+            <label><input type="radio" name="rate" value="優"><span>優</span></label>
+            <label><input type="radio" name="rate" value="良" checked><span>良</span></label>
+            <label><input type="radio" name="rate" value="普通"><span>普通</span></label>
+            <label><input type="radio" name="rate" value="待改進"><span>待改進</span></label>
+          </div></div>
+        <div class="f s6"><label for="fRemark">備註</label><input class="in" id="fRemark" maxlength="200" placeholder="例：3F 外牆鷹架組立、提早離場"></div>
+      </div>
+      <div class="actions">
+        <button class="btn yellow big" type="submit" id="saveBtn">新增出勤</button>
+        <button class="btn big" type="button" id="cancelBtn">取消</button>
+      </div>
+      <datalist id="nameList"></datalist>
+    </form>
+  </div>
+
+  <div class="bar" style="margin-top:14px" id="filterBar">
+    <select class="in" id="fltCat" style="width:auto" aria-label="類別篩選"><option value="all">全部類別</option><option value="daily">點工</option><option value="contract">包工</option></select>
+    <input class="in" type="search" id="search" style="flex:1 1 180px;width:auto" placeholder="搜尋姓名、工種、備註" aria-label="搜尋">
+  </div>
+  <div class="list" id="list"></div>
+  <div class="empty" id="empty" hidden></div>
+</section>
+
+<!-- ============ 月報表 ============ -->
+<section id="viewMonth" hidden>
+  <div class="bar">
+    <div class="big-date" id="monthBig"></div>
+    <button class="btn icon" id="mPrev" type="button" aria-label="上個月">‹</button>
+    <input type="month" id="monthPick" aria-label="選擇月份">
+    <button class="btn icon" id="mNext" type="button" aria-label="下個月">›</button>
+    <button class="btn" id="mThis" type="button">本月</button>
+  </div>
+  <div class="stats">
+    <div class="stat"><b id="mWorkers">0</b><span>出勤人數（不重複）</span></div>
+    <div class="stat"><b id="mDays">0</b><span>總出勤人天</span></div>
+    <div class="stat"><b id="mHours">0</b><span>總工時（小時）</span></div>
+    <div class="stat ot"><b id="mOt">0</b><span>加班合計（小時）</span></div>
+  </div>
+  <div class="bar" style="margin-top:14px">
+    <button class="btn yellow big" id="dlSummary" type="button">下載月報表 CSV</button>
+    <button class="btn" id="dlDetail" type="button">下載每日明細 CSV</button>
+  </div>
+  <div class="dlbox" id="dlbox" hidden>
+    <b id="dlmsg">無法直接下載，請複製下方內容，貼到 Excel 或記事本另存成 .csv</b>
+    <textarea id="dlText" readonly></textarea>
+    <div><button class="btn sm" id="dlCopy" type="button">複製全部內容</button></div>
+  </div>
+
+  <div class="panel">
+    <h3>人員彙總 <small>依姓名統計</small></h3>
+    <div class="box"><table>
+      <thead><tr><th>姓名</th><th>工種</th><th>類別</th><th class="r">出勤天數</th><th class="r">總工時</th><th class="r">加班</th><th class="r">優</th><th class="r">良</th><th class="r">普通</th><th class="r">待改進</th></tr></thead>
+      <tbody id="sumRows"></tbody><tfoot id="sumFoot"></tfoot>
+    </table></div>
+  </div>
+
+  <div class="panel">
+    <h3>出勤日曆 <small>✓ 出勤，下方小字為加班小時</small></h3>
+    <div class="box"><table class="mx" id="matrix"></table></div>
+  </div>
+  <div class="empty" id="mEmpty" hidden><b>這個月還沒有出勤紀錄</b>到「今日出勤」登記後，這裡會自動彙總。</div>
+</section>
+
+<p class="foot">工時＝下班時間減上班時間，再扣除午休。資料儲存於此頁面的雲端資料庫，使用同一連結的人看到同一份名冊。</p>
+</main>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script>
+(function(){
+"use strict";
+var $=function(s){return document.querySelector(s)};
+var LS_KEY="tx-dorm-attendance-v1";
+var CAT={daily:"點工",contract:"包工"};
+var WD=["日","一","二","三","四","五","六"];
+var TRADES=["移工","鷹架","泥作","水電","油漆","防水","鋼筋","模板","拆除","結構補強","磁磚","木工","板金","雜工","清潔"];
+
+var state={records:[],config:{start:"08:00",end:"17:00",lunch:60,normal:8},
+  date:todayStr(),month:todayStr().slice(0,7),view:"day",editing:null,otManual:false};
+var store=null,dl=null,csvPending=null;
+
+function pad(n){return (n<10?"0":"")+n}
+function todayStr(){var d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+function shiftDay(ds,n){var p=ds.split("-").map(Number);var d=new Date(p[0],p[1]-1,p[2]+n);return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())}
+function shiftMonth(ms,n){var p=ms.split("-").map(Number);var d=new Date(p[0],p[1]-1+n,1);return d.getFullYear()+"-"+pad(d.getMonth()+1)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function fmt(n){return (Math.round(n*10)/10).toString()}
+function toMin(t){if(!t)return null;var p=t.split(":").map(Number);return p[0]*60+p[1]}
+function calc(inT,outT){
+  var a=toMin(inT),b=toMin(outT);if(a==null||b==null)return null;
+  if(b<=a)b+=1440;
+  var span=b-a;if(span>300)span-=Number(state.config.lunch)||0;
+  var work=Math.max(0,span/60);
+  return {work:work,ot:Math.max(0,Math.floor((work-Number(state.config.normal))*2)/2)};
+}
+var toastT;
+function toast(m){var t=$("#toast");t.textContent=m;t.hidden=false;clearTimeout(toastT);toastT=setTimeout(function(){t.hidden=true},3600)}
+
+/* ---------- storage ---------- */
+function localLoad(){try{var j=JSON.parse(localStorage.getItem(LS_KEY)||"null");if(j&&Array.isArray(j.records))return j}catch(e){}return {records:[],config:null}}
+function localSave(){try{localStorage.setItem(LS_KEY,JSON.stringify({records:state.records,config:state.config}))}catch(e){}}
+function makeLocalStore(){
+  var mem=localLoad();state.records=mem.records;if(mem.config)state.config=mem.config;
+  return {
+    add:function(r){r.id="l"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);state.records.push(r);localSave();renderAll();return Promise.resolve()},
+    update:function(id,r){state.records=state.records.map(function(x){return x.id===id?Object.assign({},r,{id:id}):x});localSave();renderAll();return Promise.resolve()},
+    remove:function(id){state.records=state.records.filter(function(x){return x.id!==id});localSave();renderAll();return Promise.resolve()},
+    saveConfig:function(c){state.config=c;localSave();return Promise.resolve()}
+  };
+}
+function makeCloudStore(db){
+  var col=db.collection("attendance");
+  col.onSnapshot(function(snap){
+    state.records=snap.docs.map(function(d){var o=Object.assign({},d.data());o.id=d.id;return o});renderAll();
+  },function(e){toast("讀取資料失敗："+(e&&e.message||e))});
+  db.doc("config/site").onSnapshot(function(s){
+    if(s.exists){state.config=Object.assign(state.config,s.data());fillCfg();if(!state.editing&&!$("#fName").value){$("#fIn").value=state.config.start;$("#fOut").value=state.config.end;updateCalc()}renderAll()}
+  },function(){});
+  return {
+    add:function(r){return col.add(r)},
+    update:function(id,r){return col.doc(id).set(r)},
+    remove:function(id){return col.doc(id).delete()},
+    saveConfig:function(c){return db.doc("config/site").set(c)}
+  };
+}
+function setMode(m){$("#sync").dataset.s=m;$("#syncTxt").textContent=m==="cloud"?"雲端同步中":m==="local"?"僅存於此瀏覽器":"連線中…"}
+function guard(p){
+  return Promise.resolve(p).catch(function(e){
+    toast("儲存失敗："+(e&&e.code==="permission_denied"?"沒有寫入權限，請用有編輯權限的帳號登入":(e&&e.message)||e));throw e;
+  });
+}
+
+/* ---------- helpers ---------- */
+function dayRecords(){return state.records.filter(function(r){return r.date===state.date}).sort(function(a,b){return (a.createdAt||0)-(b.createdAt||0)})}
+function isMigrant(r){return r.trade==="移工"}
+function catPill(r){
+  var m=isMigrant(r);
+  return '<span class="pill '+(m?"migrant":r.cat==="contract"?"contract":"daily")+'">'+(m?"移工・":"")+(CAT[r.cat]||"點工")+'</span>';
+}
+
+/* ---------- 今日出勤 render ---------- */
+function renderDay(){
+  var p=state.date.split("-").map(Number),d=new Date(p[0],p[1]-1,p[2]);
+  $("#dateBig").innerHTML=p[0]+"年"+p[1]+"月"+p[2]+"日<small>星期"+WD[d.getDay()]+(state.date===todayStr()?"・今天":"")+"</small>";
+  $("#datePick").value=state.date;
+  var all=dayRecords(),o=0,dn=0,cn=0;
+  all.forEach(function(r){o+=Number(r.ot)||0;if(r.cat==="contract")cn++;else dn++});
+  $("#sTotal").textContent=all.length;$("#sDaily").textContent=dn;$("#sContract").textContent=cn;$("#sOt").textContent=fmt(o);
+
+  var c=$("#fltCat").value,q=$("#search").value.trim().toLowerCase();
+  var list=all.filter(function(r){
+    if(c!=="all"&&r.cat!==c)return false;
+    return !q||[r.name,r.trade,r.remark].join(" ").toLowerCase().indexOf(q)>=0;
+  });
+  var h="";
+  list.forEach(function(r){
+    var k=calc(r.timeIn,r.timeOut),ot=Number(r.ot)||0;
+    h+='<article class="rc'+(state.editing===r.id?" editing":"")+'" data-id="'+esc(r.id)+'">'
+      +'<div class="hd"><div><div class="nm">'+esc(r.name)+'</div>'+(r.trade?'<div class="tr">'+esc(r.trade)+'</div>':'')+'</div><div class="pills">'+catPill(r)+'</div></div>'
+      +'<div class="times"><span class="range">'+esc(r.timeIn||"--:--")+' – '+esc(r.timeOut||"--:--")+'</span><span class="hrs">'+(k?fmt(k.work)+" 小時":"")+'</span>'+(ot>0?'<span class="ot">加班 '+fmt(ot)+' 小時</span>':'')+'</div>'
+      +(r.remark?'<div class="rm">'+esc(r.remark)+'</div>':'')
+      +'<div class="ft">'+(r.rate?'<span class="pill r-'+esc(r.rate)+'">表現 '+esc(r.rate)+'</span>':'')
+      +'<div class="sp"><button class="btn sm" data-act="edit" type="button">修改</button><button class="btn sm danger" data-act="del" type="button">刪除</button></div></div></article>';
+  });
+  $("#list").innerHTML=h;
+  var em=$("#empty");
+  $("#filterBar").hidden=!all.length;
+  if(!list.length){
+    em.hidden=false;
+    em.innerHTML=all.length?'<b>沒有符合條件的紀錄</b>調整篩選或搜尋條件。':'<b>這一天還沒有出勤紀錄</b>按「新增出勤」登記，或帶入前一日名單。<br><button class="btn yellow" id="emptyAdd" type="button">＋ 新增出勤</button>';
+  } else em.hidden=true;
+}
+
+/* ---------- 月報表 ---------- */
+function monthData(){
+  var m=state.month,by={},recs=state.records.filter(function(r){return r.date&&r.date.slice(0,7)===m});
+  recs.sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:(a.createdAt||0)-(b.createdAt||0)});
+  recs.forEach(function(r){
+    var w=by[r.name]||(by[r.name]={name:r.name,trade:"",cat:"daily",days:{},work:0,ot:0,rate:{"優":0,"良":0,"普通":0,"待改進":0}});
+    var k=calc(r.timeIn,r.timeOut),day=Number(r.date.slice(8,10));
+    var d=w.days[day]||(w.days[day]={work:0,ot:0});
+    d.work+=k?k.work:0;d.ot+=Number(r.ot)||0;
+    w.work+=k?k.work:0;w.ot+=Number(r.ot)||0;
+    if(r.trade)w.trade=r.trade;w.cat=r.cat||"daily";
+    if(w.rate[r.rate]!=null)w.rate[r.rate]++;
+  });
+  return {recs:recs,workers:Object.keys(by).sort().map(function(n){return by[n]})};
+}
+function daysIn(ms){var p=ms.split("-").map(Number);return new Date(p[0],p[1],0).getDate()}
+function renderMonth(){
+  var m=state.month,p=m.split("-").map(Number);
+  $("#monthBig").textContent=p[0]+"年"+p[1]+"月";$("#monthPick").value=m;
+  var md=monthData(),W=md.workers,td=0,tw=0,to=0;
+  W.forEach(function(w){td+=Object.keys(w.days).length;tw+=w.work;to+=w.ot});
+  $("#mWorkers").textContent=W.length;$("#mDays").textContent=td;$("#mHours").textContent=fmt(tw);$("#mOt").textContent=fmt(to);
+  $("#mEmpty").hidden=W.length>0;
+
+  var h="";
+  W.forEach(function(w){
+    h+='<tr><td class="l">'+esc(w.name)+'</td><td>'+esc(w.trade)+'</td><td>'+(CAT[w.cat]||"點工")+'</td>'
+      +'<td class="r">'+Object.keys(w.days).length+'</td><td class="r">'+fmt(w.work)+'</td><td class="r '+(w.ot>0?"otv":"")+'">'+fmt(w.ot)+'</td>'
+      +'<td class="r">'+w.rate["優"]+'</td><td class="r">'+w.rate["良"]+'</td><td class="r">'+w.rate["普通"]+'</td><td class="r">'+w.rate["待改進"]+'</td></tr>';
+  });
+  $("#sumRows").innerHTML=h||'<tr><td colspan="10" style="text-align:center;color:var(--ink-2);padding:22px">尚無資料</td></tr>';
+  $("#sumFoot").innerHTML=W.length?'<tr style="background:var(--soft);font-weight:700"><td colspan="3">合計 '+W.length+' 人</td><td class="r">'+td+'</td><td class="r">'+fmt(tw)+'</td><td class="r">'+fmt(to)+'</td><td colspan="4"></td></tr>':"";
+
+  var n=daysIn(m),mh='<thead><tr><th>姓名</th>';
+  for(var d=1;d<=n;d++){var wd=new Date(p[0],p[1]-1,d).getDay();mh+='<th class="'+(wd===0||wd===6?"we":"")+'">'+d+'<br><span style="font-weight:400">'+WD[wd]+'</span></th>'}
+  mh+='<th>天數</th></tr></thead><tbody>';
+  W.forEach(function(w){
+    mh+='<tr><td>'+esc(w.name)+'</td>';
+    for(var d=1;d<=n;d++){
+      var wd=new Date(p[0],p[1]-1,d).getDay(),x=w.days[d],cls=(wd===0||wd===6)?"we":"";
+      mh+=x?'<td class="p '+cls+'">✓'+(x.ot>0?'<small>+'+fmt(x.ot)+'</small>':'')+'</td>':'<td class="'+cls+'"></td>';
+    }
+    mh+='<td class="tot">'+Object.keys(w.days).length+'</td></tr>';
+  });
+  $("#matrix").innerHTML=mh+'</tbody>';
+}
+
+function renderLists(){
+  var names={};state.records.forEach(function(r){if(r.name)names[r.name]=1});
+  $("#nameList").innerHTML=Object.keys(names).map(function(n){return '<option value="'+esc(n)+'">'}).join("");
+}
+function renderChips(){
+  var cur=$("#fTrade").value.trim(),seen={};
+  var all=TRADES.slice();
+  state.records.forEach(function(r){if(r.trade&&all.indexOf(r.trade)<0)all.push(r.trade)});
+  $("#chips").innerHTML=all.map(function(t){
+    return '<button type="button" class="chip'+(t==="移工"?" mig":"")+'" data-t="'+esc(t)+'" aria-pressed="'+(cur===t)+'">'+esc(t)+'</button>';
+  }).join("");
+}
+function renderAll(){renderDay();renderLists();if(state.view==="month")renderMonth()}
+
+/* ---------- tabs ---------- */
+function setView(v){
+  state.view=v;
+  $("#viewDay").hidden=v!=="day";$("#viewMonth").hidden=v!=="month";
+  $("#tabDay").setAttribute("aria-selected",v==="day");$("#tabMonth").setAttribute("aria-selected",v==="month");
+  if(v==="month")renderMonth();else renderDay();
+}
+$("#tabDay").addEventListener("click",function(){setView("day")});
+$("#tabMonth").addEventListener("click",function(){setView("month")});
+
+/* ---------- form ---------- */
+function radio(n){var e=document.querySelector('input[name="'+n+'"]:checked');return e?e.value:""}
+function setRadio(n,v){var e=document.querySelector('input[name="'+n+'"][value="'+v+'"]');if(e)e.checked=true}
+function updateCalc(){
+  var c=calc($("#fIn").value,$("#fOut").value),el=$("#calc");
+  if(!c){el.textContent="";return}
+  el.innerHTML="實際工時 <b>"+fmt(c.work)+"</b> 小時";
+  if(!state.otManual)$("#fOt").value=c.ot;
+}
+function openForm(){$("#drawer").hidden=false;renderChips();$("#drawer").scrollIntoView({behavior:"smooth",block:"start"});setTimeout(function(){$("#fName").focus({preventScroll:true})},250)}
+function closeForm(){$("#drawer").hidden=true;state.editing=null;renderDay()}
+function resetForm(){
+  state.editing=null;state.otManual=false;$("#form").reset();
+  $("#fIn").value=state.config.start;$("#fOut").value=state.config.end;
+  setRadio("cat","daily");setRadio("rate","良");
+  $("#formTitle").textContent="新增出勤";$("#saveBtn").textContent="新增出勤";
+  updateCalc();renderChips();
+}
+function fillCfg(){$("#cStart").value=state.config.start;$("#cEnd").value=state.config.end;$("#cLunch").value=state.config.lunch;$("#cNormal").value=state.config.normal}
+$("#addBtn").addEventListener("click",function(){resetForm();renderDay();openForm()});
+$("#closeForm").addEventListener("click",closeForm);
+$("#cancelBtn").addEventListener("click",closeForm);
+document.addEventListener("click",function(e){if(e.target.id==="emptyAdd"){resetForm();openForm()}});
+$("#chips").addEventListener("click",function(e){
+  var b=e.target.closest("button[data-t]");if(!b)return;
+  $("#fTrade").value=b.dataset.t;renderChips();
+});
+$("#fTrade").addEventListener("input",renderChips);
+["fIn","fOut"].forEach(function(id){$("#"+id).addEventListener("input",updateCalc)});
+$("#fOt").addEventListener("input",function(){state.otManual=true});
+$("#fName").addEventListener("change",function(){
+  if(state.editing)return;
+  var n=$("#fName").value.trim();if(!n)return;
+  var last=state.records.filter(function(r){return r.name===n}).sort(function(a,b){return (b.createdAt||0)-(a.createdAt||0)})[0];
+  if(last){$("#fTrade").value=last.trade||"";setRadio("cat",last.cat||"daily");renderChips()}
+});
+$("#form").addEventListener("submit",function(ev){
+  ev.preventDefault();
+  var r={date:state.date,name:$("#fName").value.trim(),trade:$("#fTrade").value.trim(),cat:radio("cat")||"daily",
+    timeIn:$("#fIn").value,timeOut:$("#fOut").value,ot:Math.max(0,Number($("#fOt").value)||0),rate:radio("rate")||"良",remark:$("#fRemark").value.trim()};
+  if(!r.name){toast("請輸入姓名");return}
+  var editing=state.editing,p;
+  if(editing){var old=state.records.filter(function(x){return x.id===editing})[0]||{};r.createdAt=old.createdAt||Date.now();p=store.update(editing,r)}
+  else{r.createdAt=Date.now();p=store.add(r)}
+  guard(p).then(function(){toast(editing?"已儲存修改":"已新增 "+r.name);$("#drawer").hidden=true;state.editing=null;renderDay()},function(){});
+});
+
+/* list actions */
+var delArm=null;
+$("#list").addEventListener("click",function(ev){
+  var b=ev.target.closest("button[data-act]");if(!b)return;
+  var id=b.closest(".rc").dataset.id,rec=state.records.filter(function(x){return x.id===id})[0];if(!rec)return;
+  if(b.dataset.act==="edit"){
+    state.editing=id;
+    $("#fName").value=rec.name||"";$("#fTrade").value=rec.trade||"";setRadio("cat",rec.cat||"daily");
+    $("#fIn").value=rec.timeIn||"";$("#fOut").value=rec.timeOut||"";$("#fOt").value=Number(rec.ot)||0;
+    var c=calc(rec.timeIn,rec.timeOut);state.otManual=!!c&&c.ot!==(Number(rec.ot)||0);
+    setRadio("rate",rec.rate||"良");$("#fRemark").value=rec.remark||"";
+    $("#formTitle").textContent="修改：「"+rec.name+"」";$("#saveBtn").textContent="儲存修改";
+    updateCalc();renderDay();openForm();
+  } else {
+    if(delArm!==id){delArm=id;b.textContent="確認刪除";clearTimeout(b._t);b._t=setTimeout(function(){delArm=null;b.textContent="刪除"},3000);return}
+    delArm=null;
+    guard(store.remove(id)).then(function(){toast("已刪除 "+rec.name)},function(){});
+  }
+});
+$("#copyPrev").addEventListener("click",function(){
+  var dates={};state.records.forEach(function(r){if(r.date<state.date)dates[r.date]=1});
+  var ds=Object.keys(dates).sort();
+  if(!ds.length){toast("找不到更早的出勤紀錄可以帶入");return}
+  var src=ds[ds.length-1],have={};dayRecords().forEach(function(r){have[r.name]=1});
+  var add=state.records.filter(function(r){return r.date===src&&!have[r.name]});
+  if(!add.length){toast("前一次出勤日（"+src+"）的人員都已在今天名冊中");return}
+  var base=Date.now();
+  Promise.all(add.map(function(r,i){return store.add({date:state.date,name:r.name,trade:r.trade||"",cat:r.cat||"daily",timeIn:r.timeIn||state.config.start,timeOut:r.timeOut||state.config.end,ot:0,rate:"良",remark:"",createdAt:base+i})}))
+    .then(function(){toast("已帶入 "+src+" 的 "+add.length+" 位，請確認時間與加班")},function(e){toast("帶入失敗："+(e&&e.message||e))});
+});
+
+/* nav */
+function goDay(ds){state.date=ds;delArm=null;if(!$("#drawer").hidden)closeForm();renderDay()}
+$("#prev").addEventListener("click",function(){goDay(shiftDay(state.date,-1))});
+$("#next").addEventListener("click",function(){goDay(shiftDay(state.date,1))});
+$("#today").addEventListener("click",function(){goDay(todayStr())});
+$("#datePick").addEventListener("change",function(e){if(e.target.value)goDay(e.target.value)});
+$("#fltCat").addEventListener("change",renderDay);
+$("#search").addEventListener("input",renderDay);
+function goMonth(m){state.month=m;$("#dlbox").hidden=true;renderMonth()}
+$("#mPrev").addEventListener("click",function(){goMonth(shiftMonth(state.month,-1))});
+$("#mNext").addEventListener("click",function(){goMonth(shiftMonth(state.month,1))});
+$("#mThis").addEventListener("click",function(){goMonth(todayStr().slice(0,7))});
+$("#monthPick").addEventListener("change",function(e){if(e.target.value)goMonth(e.target.value)});
+
+/* config */
+$("#cfgBtn").addEventListener("click",function(){var h=$("#cfg").hidden;$("#cfg").hidden=!h;$("#cfgBtn").setAttribute("aria-expanded",h)});
+$("#cfgSave").addEventListener("click",function(){
+  var c={start:$("#cStart").value||"08:00",end:$("#cEnd").value||"17:00",lunch:Math.max(0,Number($("#cLunch").value)||0),normal:Math.max(1,Number($("#cNormal").value)||8)};
+  guard(store.saveConfig(c)).then(function(){state.config=c;state.otManual=false;toast("班表已儲存");renderAll()},function(){});
+});
+
+/* ---------- 下載 ---------- */
+function csvCell(v){v=String(v==null?"":v);return /[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function toCsv(rows){return "﻿"+rows.map(function(r){return r.map(csvCell).join(",")}).join("\r\n")}
+function summaryRows(){
+  var md=monthData(),n=daysIn(state.month),h=["姓名","工種","類別"],i;
+  for(i=1;i<=n;i++)h.push(String(i));
+  h=h.concat(["出勤天數","總工時","加班時數","優","良","普通","待改進"]);
+  var rows=[h];
+  md.workers.forEach(function(w){
+    var r=[w.name,w.trade,CAT[w.cat]||"點工"];
+    for(i=1;i<=n;i++)r.push(w.days[i]?fmt(w.days[i].work):"");
+    r=r.concat([Object.keys(w.days).length,fmt(w.work),fmt(w.ot),w.rate["優"],w.rate["良"],w.rate["普通"],w.rate["待改進"]]);
+    rows.push(r);
+  });
+  return rows;
+}
+function detailRows(){
+  var rows=[["日期","姓名／班組","工種","類別","上班時間","下班時間","實際工時","加班時數","當日表現","備註"]];
+  monthData().recs.forEach(function(r){
+    var k=calc(r.timeIn,r.timeOut);
+    rows.push([r.date,r.name,r.trade,CAT[r.cat]||"點工",r.timeIn,r.timeOut,k?fmt(k.work):"",Number(r.ot)||0,r.rate,r.remark]);
+  });
+  return rows;
+}
+function showFallback(text,why){
+  $("#dlText").value=text;$("#dlmsg").textContent=why;$("#dlbox").hidden=false;
+  $("#dlbox").scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+// 注意：save() 必須直接在點擊事件中呼叫，不能先 await 其他東西，否則會失去使用者手勢。
+function download(rows,fname){
+  if(rows.length<2){toast("這個月沒有可下載的紀錄");return}
+  var text=toCsv(rows);
+  if(!dl){showFallback(text,"此環境無法直接下載。請複製下方內容，貼到 Excel 或記事本，另存成 .csv。");return}
+  var p;
+  try{p=dl.save({filename:fname,data:text})}catch(e){showFallback(text,"下載失敗（"+(e&&e.message||e)+"）。請複製下方內容另存。");return}
+  p.then(function(){toast("已下載 "+fname)},function(e){
+    var c=e&&e.code;
+    if(c==="declined"){toast("已取消下載");return}
+    showFallback(text,"下載沒有成功（"+(c||"未知錯誤")+"）。請複製下方內容，貼到 Excel 或記事本，另存成 .csv。");
+  });
+}
+$("#dlSummary").addEventListener("click",function(){download(summaryRows(),"同欣宿舍出勤月報表_"+state.month+".csv")});
+$("#dlDetail").addEventListener("click",function(){download(detailRows(),"同欣宿舍出勤明細_"+state.month+".csv")});
+$("#dlCopy").addEventListener("click",function(){
+  var t=$("#dlText");t.focus();t.select();
+  var ok=false;
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t.value).then(function(){toast("已複製")},function(){try{document.execCommand("copy");toast("已複製")}catch(e){toast("請長按文字手動複製")}});return}}catch(e){}
+  try{ok=document.execCommand("copy")}catch(e){}
+  toast(ok?"已複製":"請長按文字手動複製");
+});
+
+/* ---------- boot ---------- */
+fillCfg();resetForm();renderAll();
+store=makeLocalStore();renderAll();
+var settled=false;
+function useLocal(){if(settled)return;settled=true;setMode("local")}
+var timer=setTimeout(useLocal,10000);
+if(window.claude&&window.claude.use){
+  // 預先取得下載功能，讓點擊時可以同步呼叫 save()
+  window.claude.use("downloads").then(function(d){dl=d||null},function(){dl=null});
+  window.claude.use("db").then(function(db){
+    clearTimeout(timer);if(settled)return;
+    if(!db){useLocal();return}
+    settled=true;state.records=[];store=makeCloudStore(db);setMode("cloud");renderAll();
+  }).catch(function(){clearTimeout(timer);useLocal()});
+} else {clearTimeout(timer);useLocal()}
+})();
+</script>
+
+</body></html>
